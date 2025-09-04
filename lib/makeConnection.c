@@ -3,6 +3,8 @@
 #include <sys/types.h>
 #include <sys/file.h>
 #include <sys/stat.h>
+#include <time.h>
+#include <stdlib.h>
 
 #include "cserver.h"
 
@@ -96,11 +98,16 @@ getTCPConnection( connection, class, host, steal, replies, cnt )
 		char * h = replies[ i ]->hostname;
 		int j = 0;
 		int numc = atoi( replies[ i ]->numconnections );
-		
-		for( ; j < numc; j++, stat++ ) {
+
+		// Initialize a random seed and set a new random start point
+		srand(time(NULL));
+		int start_idx = rand() % numc;
+		// Use new start point to connect
+		for( ; j < numc ; j++) {
+			struct statusreplyData srd = stat[(start_idx + j) % numc];
 			int fd = reqTCPConnection( connection, class,
 						   replies[ i ]->hostname,
-						   steal, stat );
+						   steal, &srd);
 
 			if( fd >= 0 ) {
 				if( host != NULL ) {
